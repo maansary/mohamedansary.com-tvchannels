@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live TV Interactive Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg: #f5f7ff;
+  --card: rgba(255, 255, 255, 0.8);
+  --text: #1d2333;
+  --muted: #4f5a78;
+  --accent: #ff6a3d;
+  --accent-2: #0089ff;
+  --border: rgba(29, 35, 51, 0.12);
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.1);
+  --ticker-bg: #b90f0f;
+  --hero-gradient: linear-gradient(145deg, #d61515 0%, #ff3b30 100%);
+  --cnn-gradient: linear-gradient(140deg, #0057d9, #00a1ff);
+  --bbc-gradient: linear-gradient(140deg, #242424, #a70000);
+  --extra-gradient: linear-gradient(140deg, #3a136d, #8b2ef6);
+  --quran-gradient: linear-gradient(140deg, #0f6d49, #23b66b);
+  --america-gradient: linear-gradient(140deg, #6d0f0f, #e14e32);
+  --nile-gradient: linear-gradient(140deg, #0a5f8f, #00a6b2);
+}
+
+body.high-contrast {
+  --bg: #0f1118;
+  --card: rgba(29, 35, 51, 0.9);
+  --text: #f7f8ff;
+  --muted: #d1d6ef;
+  --accent: #ffb100;
+  --accent-2: #58d6ff;
+  --border: rgba(247, 248, 255, 0.18);
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Space Grotesk", sans-serif;
+  background: radial-gradient(circle at 5% 15%, #ffe7dd 0%, transparent 35%),
+              radial-gradient(circle at 90% 5%, #ddf0ff 0%, transparent 30%),
+              var(--bg);
+  color: var(--text);
+  position: relative;
+  overflow-x: hidden;
+}
+
+.bg-shape {
+  position: fixed;
+  z-index: -1;
+  border-radius: 999px;
+  filter: blur(16px);
+}
+
+.bg-shape-1 {
+  width: 280px;
+  height: 280px;
+  background: rgba(255, 106, 61, 0.18);
+  top: -70px;
+  right: -70px;
+}
+
+.bg-shape-2 {
+  width: 240px;
+  height: 240px;
+  background: rgba(0, 137, 255, 0.18);
+  left: -60px;
+  bottom: -40px;
+}
+
+.dashboard {
+  width: min(1200px, 94vw);
+  margin: 72px auto;
+}
+
+.ticker-bar {
+  position: fixed;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  z-index: 20;
+  background: var(--ticker-bg);
+  color: #fff;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.ticker-top {
+  top: 0;
+}
+
+.ticker-bottom {
+  bottom: 0;
+}
+
+.ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+  padding: 10px 0;
+  min-width: 200%;
+  animation: tickerMove 24s linear infinite;
+}
+
+.ticker-track.reverse {
+  animation-direction: reverse;
+}
+
+.ticker-track .sep {
+  opacity: 0.8;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+
+h1, h2 { margin: 0; }
+
+h1 { font-size: clamp(1.6rem, 2.8vw, 2.4rem); }
+
+.topbar-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn-secondary {
+  background: var(--accent-2);
+}
+
+.grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.panel {
+  backdrop-filter: blur(10px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+  animation: fadeUp 500ms ease both;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.panel-video { grid-column: 1 / -1; }
+
+.flip-card-wrap {
+  perspective: 1200px;
+}
+
+.flip-card {
+  width: 100%;
+  min-height: 360px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 24px;
+  background: var(--hero-gradient);
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  text-align: center;
+  color: #fff;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.flip-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px rgba(214, 21, 21, 0.35);
+}
+
+.flip-kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.flip-card strong {
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+}
+
+.flip-note {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.95rem;
+}
+
+.live-cards {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  direction: rtl;
+}
+
+.live-card {
+  min-height: 96px;
+  text-decoration: none;
+  color: #fff;
+  padding: 14px;
+  display: grid;
+  align-content: space-between;
+  gap: 8px;
+  clip-path: polygon(0 0, 96% 0, 100% 22%, 100% 100%, 4% 100%, 0 80%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.live-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  filter: saturate(1.08);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.24);
+}
+
+.live-card strong {
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.live-card-tag {
+  width: fit-content;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+
+.card-cnn { background: var(--cnn-gradient); }
+.card-jazeera { background: linear-gradient(140deg, #7f1d1d, #dc2626); }
+.card-bbc { background: var(--bbc-gradient); }
+.card-extra { background: var(--extra-gradient); }
+.card-quran { background: var(--quran-gradient); }
+.card-america { background: var(--america-gradient); }
+.card-nile { background: var(--nile-gradient); }
+.card-app { background: linear-gradient(140deg, #065f46, #10b981); }
+.card-fm { background: linear-gradient(140deg, #7c3aed, #ec4899); }
+.card-cbs { background: linear-gradient(140deg, #1f2937, #ef4444); }
+.card-sunnah { background: linear-gradient(140deg, #14532d, #16a34a); }
+.card-makkah { background: linear-gradient(140deg, #92400e, #f59e0b); }
+.card-facebook { background: linear-gradient(140deg, #1d4ed8, #60a5fa); }
+.card-youtube { background: linear-gradient(140deg, #7f1d1d, #ef4444); }
+.card-picks { background: linear-gradient(140deg, #0f172a, #0ea5e9); }
+
+body.color-cycle-1 {
+  --ticker-bg: #14532d;
+  --hero-gradient: linear-gradient(145deg, #0f766e 0%, #14b8a6 100%);
+  --cnn-gradient: linear-gradient(140deg, #14532d, #22c55e);
+  --bbc-gradient: linear-gradient(140deg, #0f172a, #0ea5e9);
+  --extra-gradient: linear-gradient(140deg, #064e3b, #2dd4bf);
+  --quran-gradient: linear-gradient(140deg, #166534, #84cc16);
+  --america-gradient: linear-gradient(140deg, #0b3b8c, #3b82f6);
+  --nile-gradient: linear-gradient(140deg, #0e7490, #22d3ee);
+}
+
+body.color-cycle-2 {
+  --ticker-bg: #7c2d12;
+  --hero-gradient: linear-gradient(145deg, #9a3412 0%, #f97316 100%);
+  --cnn-gradient: linear-gradient(140deg, #7c2d12, #fb923c);
+  --bbc-gradient: linear-gradient(140deg, #7f1d1d, #ef4444);
+  --extra-gradient: linear-gradient(140deg, #713f12, #f59e0b);
+  --quran-gradient: linear-gradient(140deg, #365314, #a3e635);
+  --america-gradient: linear-gradient(140deg, #9f1239, #fb7185);
+  --nile-gradient: linear-gradient(140deg, #7e22ce, #c084fc);
+}
+
+body.color-cycle-3 {
+  --ticker-bg: #312e81;
+  --hero-gradient: linear-gradient(145deg, #312e81 0%, #6366f1 100%);
+  --cnn-gradient: linear-gradient(140deg, #1e1b4b, #6366f1);
+  --bbc-gradient: linear-gradient(140deg, #172554, #3b82f6);
+  --extra-gradient: linear-gradient(140deg, #581c87, #a855f7);
+  --quran-gradient: linear-gradient(140deg, #0f766e, #2dd4bf);
+  --america-gradient: linear-gradient(140deg, #7f1d1d, #f43f5e);
+  --nile-gradient: linear-gradient(140deg, #1d4ed8, #38bdf8);
+}
+
+.status-dot {
+  background: #f93838;
+  color: #fff;
+  font-size: 11px;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.footer-icons {
+  margin: 16px 0 58px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.credit-line {
+  margin: -42px 0 58px;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.credit-link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.icon-link {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #b90f0f;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.icon-link svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.icon-link:hover {
+  transform: translateY(-2px);
+  background: #d61515;
+  box-shadow: 0 10px 22px rgba(185, 15, 15, 0.35);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tickerMove {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (max-width: 900px) {
+  .panel-video {
+    grid-column: span 12;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topbar-actions {
+    justify-content: flex-start;
+  }
+
+  .dashboard {
+    margin: 76px auto;
+    padding-bottom: 46px;
+  }
+
+  .footer-icons {
+    margin-bottom: 64px;
+  }
+
+  .credit-line {
+    margin-top: -46px;
+    margin-bottom: 66px;
+  }
+}
+
+.refresh-title {
+  cursor: pointer;
+}
+
+.refresh-title:hover {
+  text-decoration: underline;
+}
+
+  </style>
+</head>
+<body>
+  <div class="bg-shape bg-shape-1"></div>
+  <div class="bg-shape bg-shape-2"></div>
+  <div class="ticker-bar ticker-top" aria-label="Live ticker header">
+    <div class="ticker-track">
+      <span>إذاعة القرآن الكريم من القاهرة بث مباشر</span>
+      <span class="sep">•</span>
+      <span>Live News</span>
+      <span class="sep">•</span>
+      <span>Breaking Updates</span>
+      <span class="sep">•</span>
+      <span>إذاعة القرآن الكريم من القاهرة بث مباشر</span>
+      <span class="sep">•</span>
+      <span>Live News</span>
+      <span class="sep">•</span>
+      <span>Breaking Updates</span>
+    </div>
+  </div>
+
+  <main class="dashboard">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Control Center</p>
+        <h1 id="refreshTitle" class="refresh-title" role="button" tabindex="0" aria-label="Refresh page">Live TV Dashboard</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-secondary" type="button">Toggle Contrast</button>
+        <button id="refreshBtn" class="btn" type="button">Refresh Data</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="panel panel-video">
+        <div class="panel-header">
+          <h2>Live Stream</h2>
+          <span class="status-dot">LIVE</span>
+        </div>
+        <div class="flip-card-wrap">
+          <div id="flipCard" class="flip-card" role="button" tabindex="0" aria-label="Open live tv">
+            <span class="flip-kicker">Quran Radio Live</span>
+            <strong>إذاعة القرآن الكريم من القاهرة بث مباشر</strong>
+            <span class="flip-note">Hover and click to open the stream</span>
+          </div>
+        </div>
+        <div class="live-cards" aria-label="Live channels">
+          <a class="live-card card-makkah" href="https://www.youtube.com/live/jFbqO5Cghik?si=dUChdqlgEBMxabu7" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>مكة المكرمة مباشر</strong>
+          </a>
+          <a class="live-card card-sunnah" href="https://www.youtube.com/watch?v=9A1S0xAPVIs" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>المدينة المنورة مباشر</strong>
+          </a>
+          <a class="live-card card-cnn" href="https://www.youtube.com/watch?v=WoIjEvQ2wYQ" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>CNN LIVE</strong>
+          </a>
+          <a class="live-card card-jazeera" href="https://www.youtube.com/watch?v=bNyUyrR0PHo" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>قناة الجزيرة مباشر</strong>
+          </a>
+          <a class="live-card card-bbc" href="https://www.youtube.com/watch?v=O1pGmVtj2Y8" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>BBC LIVE</strong>
+          </a>
+          <a class="live-card card-extra" href="https://www.youtube.com/live/ZUZVKHorgkc?si=M1pTWAKnwB6RyQ-q" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>Extra News Live</strong>
+          </a>
+          <a class="live-card card-quran" href="https://www.maspero.eg/stream/7" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Radio</span>
+            <strong>إذاعة القرآن الكريم من القاهرة بث مباشر</strong>
+          </a>
+          <a class="live-card card-america" href="https://www.maspero.eg/stream/4" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">TV</span>
+            <strong>الفضائية المصرية الموجهة لـ أمريكا بث مباشر</strong>
+          </a>
+          <a class="live-card card-nile" href="https://www.maspero.eg/stream/1" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">News</span>
+            <strong>النيل للأخبار بث مباشر</strong>
+          </a>
+          <a class="live-card card-app" href="https://www.youtube.com/watch?v=U--OjmpjF5o" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>Sky News Arabia Live</strong>
+          </a>
+          <a class="live-card card-fm" href="https://www.youtube.com/watch?v=izZqiJt6vEQ" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">FM</span>
+            <strong>Alarabiya FM Live Stream</strong>
+          </a>
+          <a class="live-card card-cbs" href="https://www.youtube.com/live/a5pDsG9ZOro?si=w2eNyLltCADQN3DK" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Live</span>
+            <strong>AlQahera News Live Stream</strong>
+          </a>
+          <a class="live-card card-facebook" href="https://www.facebook.com/mohamedansary1972" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Social</span>
+            <strong>Official Facebook Page</strong>
+          </a>
+          <a class="live-card card-youtube" href="https://www.youtube.com/@MohamedAnsary" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Channel</span>
+            <strong>Official YouTube Channel</strong>
+          </a>
+          <a class="live-card card-picks" href="https://www.mohamedansary.com/aitools/" target="_blank" rel="noopener noreferrer">
+            <span class="live-card-tag">Picks</span>
+            <strong>Mohamed Ansary's Picks</strong>
+          </a>
+        </div>
+      </article>
+    </section>
+    <footer class="footer-icons" aria-label="Footer social links">
+      <a class="icon-link" href="https://www.youtube.com/@MohamedAnsary" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 12s0-3.4-.43-5.04a3.2 3.2 0 0 0-2.25-2.25C18.69 4.28 12 4.28 12 4.28s-6.69 0-8.32.43A3.2 3.2 0 0 0 1.43 6.96C1 8.6 1 12 1 12s0 3.4.43 5.04a3.2 3.2 0 0 0 2.25 2.25c1.63.43 8.32.43 8.32.43s6.69 0 8.32-.43a3.2 3.2 0 0 0 2.25-2.25C23 15.4 23 12 23 12zM9.8 15.5v-7l6.2 3.5-6.2 3.5z"/></svg>
+      </a>
+      <a class="icon-link" href="https://www.facebook.com/mohamedansary1972" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.6l.4-3h-3V8.2c0-.9.3-1.5 1.6-1.5h1.7V4c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4V10H7v3h2.9v8h3.6z"/></svg>
+      </a>
+    </footer>
+    <p class="credit-line">Developed by <a class="credit-link" href="https://www.udemy.com/user/mohamed-ansary-4/" target="_blank" rel="noopener noreferrer">Mohamed Ansary</a></p>
+  </main>
+  <div class="ticker-bar ticker-bottom" aria-label="Live ticker footer">
+    <div class="ticker-track reverse">
+      <span>Now Streaming</span>
+      <span class="sep">•</span>
+      <span>إذاعة القرآن الكريم من القاهرة بث مباشر</span>
+      <span class="sep">•</span>
+      <span>Click Card To Watch</span>
+      <span class="sep">•</span>
+      <span>Now Streaming</span>
+      <span class="sep">•</span>
+      <span>إذاعة القرآن الكريم من القاهرة بث مباشر</span>
+      <span class="sep">•</span>
+      <span>Click Card To Watch</span>
+    </div>
+  </div>
+
+  <script>
+const streamLink = "https://www.maspero.eg/stream/7";
+
+const flipCard = document.getElementById("flipCard");
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  document.body.classList.toggle("high-contrast");
+});
+
+document.getElementById("refreshBtn").addEventListener("click", () => {
+  window.location.reload();
+});
+
+function openLiveTv() {
+  window.open(streamLink, "_blank", "noopener,noreferrer");
+}
+
+flipCard.addEventListener("click", openLiveTv);
+flipCard.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    openLiveTv();
+  }
+});
+
+const refreshTitle = document.getElementById("refreshTitle");
+
+function refreshPage() {
+  window.location.reload();
+}
+
+refreshTitle.addEventListener("click", refreshPage);
+refreshTitle.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    refreshPage();
+  }
+});
+
+const colorCycleClasses = ["color-cycle-1", "color-cycle-2", "color-cycle-3"];
+let colorCycleIndex = 0;
+
+setInterval(() => {
+  document.body.classList.remove(...colorCycleClasses);
+  document.body.classList.add(colorCycleClasses[colorCycleIndex]);
+  colorCycleIndex = (colorCycleIndex + 1) % colorCycleClasses.length;
+}, 4000);
+
+  </script>
+</body>
+</html>
